@@ -1,0 +1,87 @@
+stages:
+  - build
+  - test
+  - package
+  - deploy
+
+# ============================================
+# STAGE 1 — BUILD
+# ============================================
+build-job:
+  stage: build
+  image: node:18
+  script:
+    - echo "========================================="
+    - echo "   STAGE 1 - BUILD"
+    - echo "========================================="
+    - npm install
+    - node -c app.js
+    - node -c tasks.js
+    - echo "Build completed successfully!"
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+# ============================================
+# STAGE 2 — TEST
+# ============================================
+test-job:
+  stage: test
+  image: node:18
+  script:
+    - echo "========================================="
+    - echo "   STAGE 2 - TEST"
+    - echo "========================================="
+    - npm test
+    - echo "All tests passed!"
+
+# ============================================
+# STAGE 3 — PACKAGE
+# ============================================
+package-docker:
+  stage: package
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - echo "========================================="
+    - echo "   STAGE 3 - PACKAGE"
+    - echo "========================================="
+    - docker build -t contact-book:1.0 .
+    - docker build -t contact-book:latest .
+    - docker images
+    - echo "Docker image built successfully!"
+  only:
+    - main
+
+# ============================================
+# STAGE 4 — DEPLOY (MANUAL TRIGGER)
+# Terraform -> AWS EC2
+# ============================================
+deploy-infrastructure:
+  stage: deploy
+  image:
+    name: hashicorp/terraform:1.5.0
+    entrypoint: [""]
+  before_script:
+    - echo "========================================="
+    - echo "   STAGE 4 - DEPLOY"
+    - echo "========================================="
+    - echo "AWS Region -> $AWS_DEFAULT_REGION"
+    - cd terraform
+    - terraform init
+  script:
+    - echo "Planning infrastructure..."
+    - terraform plan -out=tfplan
+    - echo "Deploying to AWS..."
+    - terraform apply -auto-approve tfplan
+    - echo "========================================="
+    - echo "   DEPLOYMENT COMPLETE!"
+    - echo "========================================="
+    - terraform output
+  only:
+    - main
+  when: manual

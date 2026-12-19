@@ -1,0 +1,19 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+.terraform.lock.hcl
+
+# Kubernetes
+*-config
+kubeconfig
+
+# Credentials (NEVER COMMIT THESE!)
+*.pem
+*.key
+credentials.txt
+.env
+
+# Logs
+*.log

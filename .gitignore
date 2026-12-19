@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Kubernetes / kind
+*-config
+kubeconfig
+
+# SonarQube scanner
+.scannerwork/
+.sonar/
+
+# Secrets — never commit
+.env
+*.pem
+*.key
+credentials.txt
+*secret*.tfvars
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db

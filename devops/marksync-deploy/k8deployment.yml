@@ -1,0 +1,81 @@
+# ================================================
+# Kubernetes Deployment - MarkSync
+# ================================================
+# Commande pour deployer :
+#   kubectl apply -f k8s-deployment.yml
+# Commande pour supprimer :
+#   kubectl delete -f k8s-deployment.yml
+# ================================================
+
+# --- 1. Namespace ---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: marksync
+
+---
+# --- 2. Deployment (2 replicas de l'app) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marksync
+  namespace: marksync
+  labels:
+    app: marksync
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: marksync
+  template:
+    metadata:
+      labels:
+        app: marksync
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: marksync
+          image: registry.gitlab.com/YOUR_NAMESPACE/marksync:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+---
+# --- 3. Service (expose l'app sur port 80) ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: marksync-service
+  namespace: marksync
+spec:
+  selector:
+    app: marksync
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer
